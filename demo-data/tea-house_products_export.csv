@@ -1,0 +1,16 @@
+Handle,Title,Body (HTML),Vendor,Type,Option1 Name,Option1 Value,Variant SKU,Variant Price,SEO Title,SEO Description
+organic-sencha,Organic Sencha,"<p>Bright, grassy and naturally sweet.</p><p>Steamed within hours of picking to keep its <strong>vivid green</strong> color.</p><p>Net weight 100g</p>",Tea House,Green Tea,Package,Tin,OS-TIN,18.00,Organic Sencha | Tea House,"Bright, naturally sweet sencha from family farms."
+organic-sencha,,,,,,Refill pouch,OS-REF,15.00,,
+roasted-hojicha,Roasted Hojicha,"<p>Slow-roasted for a warm, nutty aroma.</p><p>Low in caffeine and perfect after dinner.</p><p>Net weight 80g</p>",Tea House,Green Tea,Package,Tin,RH-TIN,16.00,Roasted Hojicha | Tea House,"Warm, nutty roasted green tea, low in caffeine."
+roasted-hojicha,,,,,,Refill pouch,RH-REF,13.00,,
+ceremonial-matcha,Ceremonial Matcha,"<p>Stone-ground from shade-grown leaves.</p><p>Whisk with hot water for a smooth, creamy cup.</p><p>Net weight 30g</p>",Tea House,Matcha,Package,Tin,CM-TIN,32.00,Ceremonial Matcha | Tea House,"Stone-ground matcha for a smooth, creamy cup."
+ceremonial-matcha,,,,,,Refill pouch,CM-REF,29.00,,
+genmaicha,Genmaicha,<p>Green tea blended with toasted brown rice.</p><p>Net weight 100g</p>,Tea House,Green Tea,Package,Tin,G-TIN,14.00,,
+genmaicha,,,,,,Refill pouch,G-REF,11.00,,
+earl-grey-classic,Earl Grey Classic,<p>Black tea scented with natural bergamot oil.</p><p>Net weight 100g</p>,Tea House,Black Tea,Package,Tin,EGC-TIN,15.00,,
+earl-grey-classic,,,,,,Refill pouch,EGC-REF,12.00,,
+jasmine-pearls,Jasmine Pearls,<p>Hand-rolled green tea scented with fresh jasmine blossoms.</p><p>Net weight 50g</p>,Tea House,Flower Tea,Package,Tin,JP-TIN,22.00,,
+jasmine-pearls,,,,,,Refill pouch,JP-REF,19.00,,
+cast-iron-teapot,Cast Iron Teapot,"<p>Keeps tea hot for longer.</p><p>Capacity 600ml, stainless steel infuser included.</p>",Tea House,Teaware,Color,Black,CIT-BK,68.00,,
+cast-iron-teapot,,,,,,Silver,CIT-SV,68.00,,
+bamboo-matcha-whisk,Bamboo Matcha Whisk,<p>Hand-carved from a single piece of bamboo.</p>,Tea House,Teaware,Title,Default Title,BMW-1,24.00,,
