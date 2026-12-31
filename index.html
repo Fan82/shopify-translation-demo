@@ -143,18 +143,35 @@ async function readZip(buf) {
     }
   }
   if (eocd < 0) throw new UIError("這不是有效的 zip 檔", "This is not a valid zip file");
-  const count = dv.getUint16(eocd + 10, true);
+  let count = dv.getUint16(eocd + 10, true);
   let p = dv.getUint32(eocd + 16, true);
+  const loc64 = eocd - 20;
+  if (loc64 >= 0 && dv.getUint32(loc64, true) === 0x07064b50) {
+    const z = Number(dv.getBigUint64(loc64 + 8, true));
+    if (z + 56 <= u8.length && dv.getUint32(z, true) === 0x06064b50) {
+      if (count === 0xffff) count = Number(dv.getBigUint64(z + 32, true));
+      if (p === 0xffffffff) p = Number(dv.getBigUint64(z + 48, true));
+    }
+  }
   const entries = [];
   for (let i = 0; i < count; i++) {
     if (dv.getUint32(p, true) !== 33639248) throw new UIError("zip 檔目錄損壞", "The zip file directory is damaged");
     const flags = dv.getUint16(p + 8, true);
     const method = dv.getUint16(p + 10, true);
-    const csize = dv.getUint32(p + 20, true);
+    let csize = dv.getUint32(p + 20, true);
     const nlen = dv.getUint16(p + 28, true);
     const elen = dv.getUint16(p + 30, true);
     const clen = dv.getUint16(p + 32, true);
-    const lho = dv.getUint32(p + 42, true);
+    let lho = dv.getUint32(p + 42, true);
+    // ZIP64: sizes of 0xffffffff mean the real values are in extra field 0x0001
+    for (let q = p + 46 + nlen, end = q + elen; q + 4 <= end; q += 4 + dv.getUint16(q + 2, true)) {
+      if (dv.getUint16(q, true) !== 1) continue;
+      let r = q + 4;
+      if (dv.getUint32(p + 24, true) === 0xffffffff) r += 8;
+      if (csize === 0xffffffff) { csize = Number(dv.getBigUint64(r, true)); r += 8; }
+      if (lho === 0xffffffff) lho = Number(dv.getBigUint64(r, true));
+      break;
+    }
     const nameBytes = u8.subarray(p + 46, p + 46 + nlen);
     const name = flags & 2048 ? utf8d.decode(nameBytes) : decodeUtf8Strict(nameBytes) ?? new TextDecoder("latin1").decode(nameBytes);
     p += 46 + nlen + elen + clen;
@@ -165,7 +182,13 @@ async function readZip(buf) {
   for (const e of entries) {
     if (e.name.endsWith("/")) e.data = new Uint8Array(0);
     else if (e.method === 0) e.data = e.raw.slice();
-    else if (e.method === 8) e.data = await inflateRaw(e.raw);
+    else if (e.method === 8) {
+      try {
+        e.data = await inflateRaw(e.raw);
+      } catch {
+        throw new UIError("ZIP 檔內容無法解壓縮，檔案可能不完整，請重新下載：" + e.name, "Cannot decompress this ZIP file. It may be incomplete; download it again: " + e.name);
+      }
+    }
     else throw new UIError("不支援的壓縮方式：" + e.name, "Unsupported compression method: " + e.name);
     delete e.raw;
     delete e.method;
@@ -1646,6 +1669,18 @@ function collectShopImages(texts) {
 }
 const normDomain = (s) => (s || "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
 const imgUrl = (domain, name) => "https://" + domain + "/cdn/shop/files/" + encodeURIComponent(name);
+const IMG_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", avif: "image/avif" };
+// The Shopify CDN picks the format from the Accept header; PNG also needs format=png, or the bytes come back as JPEG.
+function imgRequest(img) {
+  const ext = (img.name.match(/\.([a-z0-9]+)$/i) || ["", ""])[1].toLowerCase();
+  let url = img.url;
+  if (ext === "png" && /\/cdn\/shop\/|\/\/cdn\.shopify\.com\//i.test(url)) {
+    const u = new URL(url);
+    u.searchParams.set("format", "png");
+    url = u.href;
+  }
+  return { url, headers: IMG_TYPES[ext] ? { Accept: IMG_TYPES[ext] } : {} };
+}
 function parsePasted(text, domain) {
   const out = [];
   for (let line of text.split(/\r?\n/)) {
@@ -2530,7 +2565,7 @@ function renderImageList() {
     li.querySelector(".n").textContent = img.name;
     const a = li.querySelector("a");
     if (a) {
-      a.href = img.url;
+      a.href = imgRequest(img).url;
       a.download = img.name;
     }
     li.querySelector("button").addEventListener("click", (ev) => copyText(img.name, ev.currentTarget));
@@ -2604,7 +2639,8 @@ $("#img-pack").addEventListener("click", (e) => busy(e.target, async () => {
       const st = img.li.querySelector(".st:last-child");
       st.textContent = T("下載中…", "Downloading…");
       try {
-        const res = await fetch(img.url, { mode: "cors", credentials: "omit" });
+        const rq = imgRequest(img);
+        const res = await fetch(rq.url, { mode: "cors", credentials: "omit", cache: "no-store", headers: rq.headers });
         if (!res.ok) throw new Error("HTTP " + res.status);
         ok.push({ name: img.name, data: new Uint8Array(await res.arrayBuffer()), store: true });
         img.li.className = "done";
